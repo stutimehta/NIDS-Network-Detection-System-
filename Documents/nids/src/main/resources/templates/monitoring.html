@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">Network Monitoring - NIDS</title>
+</head>
+
+<body>
+
+<div layout:fragment="content">
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <i class="fas fa-heartbeat fa-2x text-success me-3"></i>
+                <div>
+                    <h1 class="mb-0">Network Monitoring</h1>
+                    <p class="text-muted mb-0">
+                        Real-time network security monitoring
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 text-end">
+            <button class="btn btn-success me-2"
+                    onclick="startMonitoring()"
+                    id="startBtn">
+                <i class="fas fa-play"></i> Start Monitoring
+            </button>
+
+            <button class="btn btn-danger"
+                    onclick="stopMonitoring()"
+                    id="stopBtn">
+                <i class="fas fa-stop"></i> Stop Monitoring
+            </button>
+        </div>
+    </div>
+
+
+    <!-- Monitoring Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header">
+                    <h5>
+                        <i class="fas fa-info-circle"></i>
+                        Monitoring Status
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row">
+
+                        <div class="col-md-3">
+                            <div class="text-center">
+
+                                <div id="statusIcon"
+                                     class="display-6 text-secondary">
+                                    <i class="fas fa-pause-circle"></i>
+                                </div>
+
+                                <h6 class="text-secondary"
+                                    id="statusText">
+                                    STOPPED
+                                </h6>
+
+                            </div>
+                        </div>
+
+                        <div class="col-md-9">
+
+                            <div class="row">
+
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h5 class="text-primary"
+                                                id="scanIntervalValue"
+                                                th:text="${status != null and status.scanInterval != null ? status.scanInterval : 300} + 's'">
+                                                300s
+                                            </h5>
+                                            <small>Scan Interval</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h5 class="text-info"
+                                                id="devicesCount"
+                                                th:text="${status != null and status.devicesCount != null ? status.devicesCount : 0}">
+                                                0
+                                            </h5>
+                                            <small>Devices Monitored</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h5 class="text-warning"
+                                                id="totalAlerts"
+                                                th:text="${status != null and status.totalAlerts != null ? status.totalAlerts : 0}">
+                                                0
+                                            </h5>
+                                            <small>Total Alerts</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="mt-3"
+                                 th:if="${status != null and status.lastScan != null}">
+                                <small class="text-muted">
+                                    Last scan:
+                                    <span id="lastScan"
+                                          th:text="${status.lastScan}">
+                                        Not available
+                                    </span>
+                                </small>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Configuration and Recent Alerts -->
+    <div class="row mb-4">
+
+        <!-- Monitoring Configuration -->
+        <div class="col-md-6">
+            <div class="card">
+
+                <div class="card-header">
+                    <h6>
+                        <i class="fas fa-cog"></i>
+                        Configuration
+                    </h6>
+                </div>
+
+                <div class="card-body">
+
+                    <form id="configForm">
+
+                        <div class="mb-3">
+                            <label for="scanInterval" class="form-label">
+                                Scan Interval (seconds)
+                            </label>
+
+                            <select class="form-select" id="scanInterval">
+
+                                <option value="60">1 minute</option>
+
+                                <option value="300" selected>
+                                    5 minutes
+                                </option>
+
+                                <option value="600">10 minutes</option>
+
+                                <option value="1800">30 minutes</option>
+
+                                <option value="3600">1 hour</option>
+
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="networkRange" class="form-label">
+                                Network Range (optional)
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   id="networkRange"
+                                   placeholder="192.168.1.0/24">
+
+                            <small class="form-text text-muted">
+                                Leave empty for auto-detection
+                            </small>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="detailedScan">
+
+                            <label class="form-check-label"
+                                   for="detailedScan">
+                                Enable detailed scanning
+                                (slower but more comprehensive)
+                            </label>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Recent Alerts -->
+        <div class="col-md-6">
+            <div class="card">
+
+                <div class="card-header">
+                    <h6>
+                        <i class="fas fa-bell"></i>
+                        Recent Alerts
+                    </h6>
+                </div>
+
+                <div class="card-body"
+                     style="max-height: 300px; overflow-y: auto;">
+
+                    <div id="alertsList">
+                        <p class="text-muted text-center">
+                            No alerts yet. Start monitoring to see alerts here.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Monitoring Log -->
+    <div class="row mb-4">
+        <div class="col-12">
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <h6>
+                            <i class="fas fa-list"></i>
+                            Monitoring Log
+                        </h6>
+
+                        <button class="btn btn-sm btn-outline-secondary"
+                                onclick="refreshLog()">
+                            <i class="fas fa-sync-alt"></i>
+                            Refresh
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div id="monitoringLog"
+                         style="height: 200px; overflow-y: auto; background-color: #f8f9fa; padding: 10px; border-radius: 4px;">
+
+                        <p class="text-muted">
+                            Monitoring log will appear here...
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- JavaScript -->
+<div layout:fragment="scripts">
+
+<script>
+
+let monitoringInterval = null;
+let alertRefreshInterval = null;
+let logRefreshInterval = null;
+
+
+// Display notification
+function showAlert(type, message) {
+
+    const alertDiv = document.createElement('div');
+
+    alertDiv.className =
+        `alert alert-${type} alert-dismissible fade show`;
+
+    const messageSpan = document.createElement('span');
+    messageSpan.textContent = message;
+
+    alertDiv.appendChild(messageSpan);
+
+    const closeButton = document.createElement('button');
+
+    closeButton.type = 'button';
+    closeButton.className = 'btn-close';
+    closeButton.setAttribute('data-bs-dismiss', 'alert');
+
+    alertDiv.appendChild(closeButton);
+
+    const container = document.querySelector('.container');
+
+    if (container) {
+        container.insertBefore(alertDiv, container.firstChild);
+    }
+
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+
+// Update monitoring status
+function updateMonitoringStatus(isRunning) {
+
+    const statusText = document.getElementById('statusText');
+    const statusIcon = document.getElementById('statusIcon');
+
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    if (isRunning) {
+
+        statusText.textContent = 'RUNNING';
+        statusText.className = 'text-success';
+
+        statusIcon.className = 'display-6 text-success';
+        statusIcon.innerHTML =
+            '<i class="fas fa-play-circle"></i>';
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+
+    } else {
+
+        statusText.textContent = 'STOPPED';
+        statusText.className = 'text-secondary';
+
+        statusIcon.className = 'display-6 text-secondary';
+        statusIcon.innerHTML =
+            '<i class="fas fa-pause-circle"></i>';
+
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+
+    }
+
+}
+
+
+// Start monitoring
+async function startMonitoring() {
+
+    const startBtn = document.getElementById('startBtn');
+
+    startBtn.disabled = true;
+
+    startBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Starting...';
+
+    const config = {
+
+        scan_interval: parseInt(
+            document.getElementById('scanInterval').value
+        ),
+
+        network_range:
+            document.getElementById('networkRange').value || null,
+
+        detailed_scan:
+            document.getElementById('detailedScan').checked
+
+    };
+
+    try {
+
+        const response = await fetch('/api/monitoring/start', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify(config)
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || 'Failed to start monitoring'
+            );
+
+        }
+
+        showAlert(
+            'success',
+            'Monitoring started successfully!'
+        );
+
+        updateMonitoringStatus(true);
+
+        startStatusPolling();
+
+    } catch (error) {
+
+        showAlert(
+            'danger',
+            'Error starting monitoring: ' + error.message
+        );
+
+        updateMonitoringStatus(false);
+
+    } finally {
+
+        startBtn.innerHTML =
+            '<i class="fas fa-play"></i> Start Monitoring';
+
+    }
+
+}
+
+
+// Stop monitoring
+async function stopMonitoring() {
+
+    const stopBtn = document.getElementById('stopBtn');
+
+    stopBtn.disabled = true;
+
+    stopBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Stopping...';
+
+    try {
+
+        const response = await fetch('/api/monitoring/stop', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            }
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || 'Failed to stop monitoring'
+            );
+
+        }
+
+        showAlert(
+            'success',
+            'Monitoring stopped successfully!'
+        );
+
+        updateMonitoringStatus(false);
+
+        stopStatusPolling();
+
+    } catch (error) {
+
+        showAlert(
+            'danger',
+            'Error stopping monitoring: ' + error.message
+        );
+
+    } finally {
+
+        stopBtn.innerHTML =
+            '<i class="fas fa-stop"></i> Stop Monitoring';
+
+    }
+
+}
+
+
+// Start status polling
+function startStatusPolling() {
+
+    if (monitoringInterval) {
+        clearInterval(monitoringInterval);
+    }
+
+    monitoringInterval =
+        setInterval(checkMonitoringStatus, 5000);
+
+}
+
+
+// Stop status polling
+function stopStatusPolling() {
+
+    if (monitoringInterval) {
+
+        clearInterval(monitoringInterval);
+
+        monitoringInterval = null;
+
+    }
+
+}
+
+
+// Check monitoring status
+async function checkMonitoringStatus() {
+
+    try {
+
+        const response = await fetch(
+            '/api/monitoring/status'
+        );
+
+        if (!response.ok) {
+            throw new Error('Unable to retrieve monitoring status');
+        }
+
+        const data = await response.json();
+
+        updateMonitoringStatus(data.monitoring === true);
+
+        if (data.scan_interval != null) {
+            document.getElementById('scanIntervalValue').textContent =
+                data.scan_interval + 's';
+        }
+
+        if (data.devices_count != null) {
+            document.getElementById('devicesCount').textContent =
+                data.devices_count;
+        }
+
+        if (data.total_alerts != null) {
+            document.getElementById('totalAlerts').textContent =
+                data.total_alerts;
+        }
+
+        if (data.last_scan != null) {
+            document.getElementById('lastScan').textContent =
+                data.last_scan;
+        }
+
+        await updateAlerts();
+
+    } catch (error) {
+
+        console.error('Monitoring status error:', error);
+
+    }
+
+}
+
+
+// Escape dynamic text before adding it to HTML
+function escapeHTML(value) {
+
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+
+    })[char]);
+
+}
+
+
+// Update recent alerts
+async function updateAlerts() {
+
+    try {
+
+        const response = await fetch('/api/alerts/latest');
+
+        if (!response.ok) {
+            throw new Error('Unable to retrieve alerts');
+        }
+
+        const alerts = await response.json();
+
+        const alertsList =
+            document.getElementById('alertsList');
+
+        if (alerts && alerts.length > 0) {
+
+            alertsList.innerHTML = alerts.slice(0, 5).map(alert => {
+
+                const severity =
+                    String(alert.severity || '').toUpperCase();
+
+                const alertClass =
+                    severity === 'HIGH' ? 'danger' :
+                    severity === 'MEDIUM' ? 'warning' : 'info';
+
+                return `
+
+                    <div class="alert alert-${alertClass} mb-2">
+
+                        <small>
+
+                            <strong>
+                                ${escapeHTML(alert.type)}
+                            </strong>
+
+                            <br>
+
+                            ${escapeHTML(alert.message)}
+
+                            <br>
+
+                            <span class="text-muted">
+                                ${escapeHTML(alert.timestamp)}
+                            </span>
+
+                        </small>
+
+                    </div>
+
+                `;
+
+            }).join('');
+
+        } else {
+
+            alertsList.innerHTML = `
+                <p class="text-muted text-center">
+                    No recent alerts
+                </p>
+            `;
+
+        }
+
+    } catch (error) {
+
+        console.error('Error fetching alerts:', error);
+
+    }
+
+}
+
+
+// Refresh monitoring logs
+async function refreshLog() {
+
+    const logDiv =
+        document.getElementById('monitoringLog');
+
+    logDiv.innerHTML = `
+        <p class="text-muted">
+            <i class="fas fa-spinner fa-spin"></i>
+            Loading logs...
+        </p>
+    `;
+
+    try {
+
+        const response = await fetch(
+            '/api/monitoring/logs'
+        );
+
+        if (!response.ok) {
+            throw new Error('Unable to retrieve monitoring logs');
+        }
+
+        const logs = await response.json();
+
+        if (logs && logs.length > 0) {
+
+            logDiv.innerHTML = logs.map(log => `
+
+                <div class="log-entry mb-1">
+
+                    <small class="text-muted">
+                        [${escapeHTML(log.timestamp)}]
+                    </small>
+
+                    <span class="log-message">
+                        ${escapeHTML(log.message)}
+                    </span>
+
+                    <small class="text-info">
+                        (${escapeHTML(log.source)})
+                    </small>
+
+                </div>
+
+            `).join('');
+
+        } else {
+
+            logDiv.innerHTML = `
+                <p class="text-muted">
+                    No monitoring logs available
+                </p>
+            `;
+
+        }
+
+    } catch (error) {
+
+        logDiv.textContent =
+            'Error loading logs: ' + error.message;
+
+    }
+
+}
+
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+
+    checkMonitoringStatus();
+
+    updateAlerts();
+
+    refreshLog();
+
+    alertRefreshInterval =
+        setInterval(updateAlerts, 30000);
+
+    logRefreshInterval =
+        setInterval(refreshLog, 15000);
+
+});
+
+</script>
+
+</div>
+
+</body>
+</html>

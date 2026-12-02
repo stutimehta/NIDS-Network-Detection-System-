@@ -1,0 +1,1087 @@
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">AI Analysis - NIDS</title>
+
+    <th:block layout:fragment="extra-head">
+        <style>
+
+            .ai-analysis-page {
+                color: #212529;
+            }
+
+            .ai-page-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 20px;
+                margin-bottom: 28px;
+            }
+
+            .ai-page-title {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+
+            .ai-page-title-icon {
+                color: #0d6efd;
+                font-size: 36px;
+            }
+
+            .ai-page-title h1 {
+                font-size: 32px;
+                font-weight: 600;
+                margin: 0;
+            }
+
+            .ai-page-title p {
+                color: #6c757d;
+                margin: 3px 0 0;
+                font-size: 16px;
+            }
+
+            .ai-generate-btn {
+                white-space: nowrap;
+                padding: 10px 16px;
+                font-size: 15px;
+            }
+
+            /* EMPTY STATE */
+
+            .ai-empty-card {
+                min-height: 300px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                background: #ffffff;
+                padding: 35px 20px;
+            }
+
+            .ai-empty-icon {
+                font-size: 48px;
+                color: #6c757d;
+                margin-bottom: 18px;
+            }
+
+            .ai-empty-card h4 {
+                font-size: 20px;
+                margin-bottom: 8px;
+            }
+
+            .ai-empty-card p {
+                color: #6c757d;
+                margin-bottom: 15px;
+            }
+
+            .ai-empty-card small {
+                color: #6c757d;
+            }
+
+            /* REPORT */
+
+            .ai-report-card {
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                background: #fff;
+                margin-bottom: 28px;
+            }
+
+            .ai-report-header {
+                background: #0d6efd;
+                color: #fff;
+                padding: 12px 18px;
+                border-radius: 4px 4px 0 0;
+            }
+
+            .ai-report-header h5 {
+                margin: 0 0 3px;
+                font-size: 21px;
+                font-weight: 600;
+            }
+
+            .ai-report-header small {
+                font-size: 14px;
+            }
+
+            .ai-report-body {
+                padding: 20px;
+            }
+
+            .ai-risk-score {
+                text-align: center;
+                padding: 10px;
+            }
+
+            .ai-risk-number {
+                color: #0d6efd;
+                font-size: 64px;
+                font-weight: 300;
+                line-height: 1.2;
+            }
+
+            .ai-risk-label {
+                color: #0d6efd;
+                font-size: 23px;
+            }
+
+            .ai-summary-box {
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                min-height: 112px;
+                padding: 20px 10px;
+                text-align: center;
+            }
+
+            .ai-summary-box h4 {
+                font-size: 26px;
+                font-weight: 600;
+                margin-bottom: 12px;
+            }
+
+            .ai-summary-box p {
+                margin: 0;
+            }
+
+            .ai-detail-box {
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                min-height: 110px;
+                padding: 20px;
+                text-align: center;
+            }
+
+            .ai-detail-box h4 {
+                font-size: 26px;
+                margin-bottom: 10px;
+            }
+
+            .ai-section-card {
+                height: 100%;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                background: #fff;
+            }
+
+            .ai-section-card .card-header {
+                background: #f8f9fa;
+                border-bottom: 1px solid #dee2e6;
+                padding: 13px 18px;
+            }
+
+            .ai-section-card .card-header h6,
+            .ai-section-card .card-header h5 {
+                font-size: 17px;
+                margin: 0;
+            }
+
+            .ai-section-card .card-body {
+                padding: 18px;
+            }
+
+            .ai-analysis-text {
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                font-family: inherit;
+                font-size: 15px;
+                line-height: 1.7;
+                margin: 0;
+            }
+
+            .ai-section-card .list-group-item {
+                font-size: 15px;
+                padding: 12px 15px;
+                overflow-wrap: anywhere;
+            }
+
+            /* LOADING */
+
+            .ai-loading-progress {
+                height: 10px;
+                border-radius: 20px;
+                overflow: hidden;
+                background: #e9ecef;
+                margin: 20px 0;
+            }
+
+            .ai-loading-progress-bar {
+                width: 35%;
+                height: 100%;
+                border-radius: 20px;
+                background: linear-gradient(
+                    90deg,
+                    #0d6efd,
+                    #20c4e8
+                );
+                animation: aiProgressMove 1.5s ease-in-out infinite;
+            }
+
+            @keyframes aiProgressMove {
+                0% {
+                    transform: translateX(-110%);
+                }
+
+                100% {
+                    transform: translateX(310%);
+                }
+            }
+
+            @media (max-width: 768px) {
+
+                .ai-page-header {
+                    flex-direction: column;
+                }
+
+                .ai-page-title h1 {
+                    font-size: 25px;
+                }
+
+                .ai-generate-btn {
+                    align-self: flex-start;
+                }
+
+                .ai-risk-number {
+                    font-size: 48px;
+                }
+            }
+
+        </style>
+    </th:block>
+</head>
+
+<body>
+
+<div layout:fragment="content"
+     class="ai-analysis-page">
+
+    <!-- PAGE HEADER -->
+
+    <div class="ai-page-header">
+
+        <div class="ai-page-title">
+
+            <i class="fas fa-brain ai-page-title-icon"></i>
+
+            <div>
+                <h1>AI Network Analysis</h1>
+
+                <p>
+                    Intelligent security insights powered by Google Gemini
+                </p>
+            </div>
+
+        </div>
+
+        <button type="button"
+                class="btn btn-primary ai-generate-btn"
+                id="analyzeBtn"
+                onclick="generateAIAnalysis()">
+
+            <i class="fas fa-magic"></i>
+            Generate Analysis
+
+        </button>
+
+    </div>
+
+    <!-- EMPTY STATE -->
+
+    <div id="emptyState">
+
+        <div class="ai-empty-card">
+
+            <div>
+
+                <i class="fas fa-brain ai-empty-icon"></i>
+
+                <h4>AI Analysis Not Generated</h4>
+
+                <p>
+                    Click "Generate Analysis" to get intelligent
+                    insights about your network security.
+                </p>
+
+                <small>
+                    <i class="fas fa-info-circle"></i>
+
+                    Analysis includes security assessment,
+                    risk evaluation, topology insights,
+                    and actionable recommendations.
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- GENERATED REPORT -->
+
+    <div id="analysisReport" style="display: none;">
+
+        <!-- MAIN ASSESSMENT CARD -->
+
+        <div class="ai-report-card">
+
+            <div class="ai-report-header">
+
+                <h5>
+                    <i class="fas fa-cogs"></i>
+
+                    <span id="assessmentTitle">
+                        AI Security Assessment
+                    </span>
+                </h5>
+
+                <small>
+                    Generated:
+                    <span id="analysisTimestamp">-</span>
+
+                    |
+
+                    Method:
+                    <span id="analysisMethod">Gemini AI</span>
+                </small>
+
+            </div>
+
+            <div class="ai-report-body">
+
+                <!-- RISK SCORE AND NETWORK SUMMARY -->
+
+                <div class="row align-items-center mb-4">
+
+                    <div class="col-md-3">
+
+                        <div class="ai-risk-score">
+
+                            <div class="ai-risk-number"
+                                 id="riskScore">
+                                -
+                            </div>
+
+                            <div class="ai-risk-label">
+                                RISK SCORE
+                            </div>
+
+                            <div class="mt-2">
+
+                                <span class="badge bg-secondary"
+                                      id="riskLevel">
+                                    UNKNOWN
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-9">
+
+                        <h5 class="mb-3">
+                            Network Summary
+                        </h5>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-3 col-6">
+
+                                <div class="ai-summary-box">
+
+                                    <h4 class="text-primary"
+                                        id="totalDevices">
+                                        0
+                                    </h4>
+
+                                    <p>Total Devices</p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-3 col-6">
+
+                                <div class="ai-summary-box">
+
+                                    <h4 class="text-danger"
+                                        id="highRisk">
+                                        0
+                                    </h4>
+
+                                    <p>High Risk</p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-3 col-6">
+
+                                <div class="ai-summary-box">
+
+                                    <h4 class="text-warning"
+                                        id="mediumRisk">
+                                        0
+                                    </h4>
+
+                                    <p>Medium Risk</p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-3 col-6">
+
+                                <div class="ai-summary-box">
+
+                                    <h4 class="text-success"
+                                        id="lowRisk">
+                                        0
+                                    </h4>
+
+                                    <p>Low Risk</p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- TOTAL VULNERABILITIES AND OPEN PORTS -->
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <div class="ai-detail-box">
+
+                            <h4 id="totalVulnerabilities">
+                                0
+                            </h4>
+
+                            <p>Total Vulnerabilities</p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="ai-detail-box">
+
+                            <h4 id="totalOpenPorts">
+                                0
+                            </h4>
+
+                            <p>Total Open Ports</p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SECURITY ASSESSMENT AND KEY FINDINGS -->
+
+        <div class="row mb-4">
+
+            <div class="col-md-6 mb-3">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h6>
+                            <i class="fas fa-shield-alt"></i>
+                            Security Assessment
+                        </h6>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <pre class="ai-analysis-text"
+                             id="aiAnalysisText">No assessment available.</pre>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6 mb-3">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h6>
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Key Findings
+                        </h6>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <ul class="list-group"
+                            id="keyFindings">
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- IMMEDIATE RISKS AND NETWORK TOPOLOGY -->
+
+        <div class="row mb-4">
+
+            <div class="col-md-6 mb-3">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h6>
+                            <i class="fas fa-fire"></i>
+                            Immediate Risks
+                        </h6>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <ul class="list-group"
+                            id="immediateRisks">
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6 mb-3">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h6>
+                            <i class="fas fa-network-wired"></i>
+                            Network Topology
+                        </h6>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="ai-analysis-text"
+                           id="topologyInsights">
+                            No topology insights available.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SECURITY RECOMMENDATIONS -->
+
+        <div class="row mb-4">
+
+            <div class="col-12">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h5 class="mb-0">
+                            <i class="fas fa-lightbulb"></i>
+                            Security Recommendations
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <ul class="list-group"
+                            id="recommendations">
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- COMPLIANCE CONSIDERATIONS -->
+
+        <div class="row mb-4">
+
+            <div class="col-12">
+
+                <div class="ai-section-card">
+
+                    <div class="card-header">
+
+                        <h5 class="mb-0">
+                            <i class="fas fa-clipboard-check"></i>
+                            Compliance Considerations
+                        </h5>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="ai-analysis-text"
+                           id="complianceConsiderations">
+                            No compliance considerations available.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LOADING MODAL -->
+
+    <div class="modal fade"
+         id="loadingModal"
+         tabindex="-1"
+         data-bs-backdrop="static"
+         data-bs-keyboard="false">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-body text-center py-4">
+
+                    <i class="fas fa-brain fa-3x text-primary mb-3"></i>
+
+                    <h5>Generating AI Analysis...</h5>
+
+                    <p class="text-muted">
+                        Analyzing your latest network scan.
+                        Please wait.
+                    </p>
+
+                    <div class="ai-loading-progress">
+
+                        <div class="ai-loading-progress-bar"></div>
+
+                    </div>
+
+                    <small class="text-muted">
+                        This may take 30-60 seconds.
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- NOTIFICATION AREA -->
+
+    <div id="aiNotification"
+         class="alert"
+         style="display: none;"
+         role="alert">
+    </div>
+
+</div>
+
+<!-- JAVASCRIPT -->
+
+<th:block layout:fragment="scripts">
+
+<script>
+
+let analysisInProgress = false;
+
+
+/* ========================================
+   GENERATE AI ANALYSIS
+======================================== */
+
+async function generateAIAnalysis() {
+
+    if (analysisInProgress) {
+        return;
+    }
+
+    analysisInProgress = true;
+
+    const analyzeBtn =
+        document.getElementById('analyzeBtn');
+
+    const emptyState =
+        document.getElementById('emptyState');
+
+    const report =
+        document.getElementById('analysisReport');
+
+    const modalElement =
+        document.getElementById('loadingModal');
+
+    const loadingModal =
+        new bootstrap.Modal(modalElement);
+
+    analyzeBtn.disabled = true;
+
+    analyzeBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+    showNotification('', '');
+
+    loadingModal.show();
+
+    try {
+
+        const response = await fetch('/api/ai-analysis', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            }
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message ||
+                'AI analysis could not be generated.'
+            );
+
+        }
+
+        displayAnalysis(data);
+
+        emptyState.style.display = 'none';
+
+        report.style.display = 'block';
+
+        loadingModal.hide();
+
+        showNotification(
+            'success',
+            'AI analysis generated successfully!'
+        );
+
+    } catch (error) {
+
+        console.error('AI Analysis Error:', error);
+
+        loadingModal.hide();
+
+        showNotification(
+            'danger',
+            'Analysis failed: ' + error.message
+        );
+
+    } finally {
+
+        analysisInProgress = false;
+
+        analyzeBtn.disabled = false;
+
+        analyzeBtn.innerHTML =
+            '<i class="fas fa-magic"></i> Generate Analysis';
+
+    }
+
+}
+
+
+/* ========================================
+   DISPLAY ANALYSIS REPORT
+======================================== */
+
+function displayAnalysis(data) {
+
+    const summary = data.networkSummary || {};
+
+    // Assessment title
+
+    document.getElementById('assessmentTitle').textContent =
+        'AI Security Assessment';
+
+    // Timestamp
+
+    document.getElementById('analysisTimestamp').textContent =
+        formatTimestamp(data.timestamp);
+
+    // Analysis method
+
+    document.getElementById('analysisMethod').textContent =
+        'AI-Powered by Gemini';
+
+    // Gemini-generated risk score
+
+    document.getElementById('riskScore').textContent =
+        data.riskScore ?? 'N/A';
+
+    // Gemini-generated risk level
+
+    const riskLevel =
+        document.getElementById('riskLevel');
+
+    const level =
+        String(data.riskLevel || 'UNKNOWN').toUpperCase();
+
+    riskLevel.textContent = level;
+
+    riskLevel.className = 'badge';
+
+    if (level === 'CRITICAL' || level === 'HIGH') {
+
+        riskLevel.classList.add('bg-danger');
+
+    } else if (level === 'MEDIUM') {
+
+        riskLevel.classList.add('bg-warning', 'text-dark');
+
+    } else if (level === 'LOW') {
+
+        riskLevel.classList.add('bg-success');
+
+    } else {
+
+        riskLevel.classList.add('bg-secondary');
+
+    }
+
+    // Actual network scan summary
+
+    document.getElementById('totalDevices').textContent =
+        summary.totalDevices ?? 0;
+
+    document.getElementById('highRisk').textContent =
+        summary.highVulnerabilities ?? 0;
+
+    document.getElementById('mediumRisk').textContent =
+        summary.mediumVulnerabilities ?? 0;
+
+    document.getElementById('lowRisk').textContent =
+        summary.lowVulnerabilities ?? 0;
+
+    document.getElementById('totalVulnerabilities').textContent =
+        summary.totalVulnerabilities ?? 0;
+
+    document.getElementById('totalOpenPorts').textContent =
+        summary.totalOpenPorts ?? 0;
+
+    // Gemini-generated security assessment
+
+    document.getElementById('aiAnalysisText').textContent =
+        data.securityAssessment ||
+        data.aiAnalysis ||
+        'No assessment available.';
+
+    // Gemini-generated topology insights
+
+    document.getElementById('topologyInsights').textContent =
+        data.topologyInsights ||
+        'No topology insights available.';
+
+    // Gemini-generated compliance considerations
+
+    document.getElementById('complianceConsiderations').textContent =
+        data.complianceConsiderations ||
+        'No compliance considerations available.';
+
+    // Gemini-generated key findings
+
+    renderList(
+        'keyFindings',
+        data.keyFindings,
+        'No key findings reported by Gemini.'
+    );
+
+    // Gemini-generated immediate risks
+
+    renderList(
+        'immediateRisks',
+        data.immediateRisks,
+        'No immediate risks reported by Gemini.'
+    );
+
+    // Gemini-generated recommendations
+
+    renderList(
+        'recommendations',
+        data.recommendations,
+        'No recommendations reported by Gemini.'
+    );
+
+}
+
+
+/* ========================================
+   RENDER LISTS SAFELY
+======================================== */
+
+function renderList(elementId, items, emptyMessage) {
+
+    const list =
+        document.getElementById(elementId);
+
+    list.replaceChildren();
+
+    if (!Array.isArray(items) || items.length === 0) {
+
+        const li = document.createElement('li');
+
+        li.className =
+            'list-group-item text-muted';
+
+        li.textContent = emptyMessage;
+
+        list.appendChild(li);
+
+        return;
+    }
+
+    items.forEach(function (item) {
+
+        const li = document.createElement('li');
+
+        li.className = 'list-group-item';
+
+        li.textContent = String(item);
+
+        list.appendChild(li);
+
+    });
+
+}
+
+
+/* ========================================
+   FORMAT TIMESTAMP
+======================================== */
+
+function formatTimestamp(timestamp) {
+
+    if (!timestamp) {
+        return 'Not available';
+    }
+
+    try {
+
+        let date;
+
+        if (Array.isArray(timestamp)) {
+
+            date = new Date(
+                timestamp[0],
+                timestamp[1] - 1,
+                timestamp[2],
+                timestamp[3] || 0,
+                timestamp[4] || 0,
+                timestamp[5] || 0
+            );
+
+        } else {
+
+            date = new Date(timestamp);
+
+        }
+
+        if (isNaN(date.getTime())) {
+            return String(timestamp);
+        }
+
+        return date.toLocaleString();
+
+    } catch (error) {
+
+        return String(timestamp);
+
+    }
+
+}
+
+
+/* ========================================
+   NOTIFICATIONS
+======================================== */
+
+function showNotification(type, message) {
+
+    const notification =
+        document.getElementById('aiNotification');
+
+    notification.style.display = 'none';
+
+    notification.className = 'alert';
+
+    if (!message) {
+        return;
+    }
+
+    notification.classList.add('alert-' + type);
+
+    notification.textContent = message;
+
+    notification.style.display = 'block';
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+    setTimeout(function () {
+
+        notification.style.display = 'none';
+
+    }, 5000);
+
+}
+
+</script>
+
+</th:block>
+
+</body>
+</html>

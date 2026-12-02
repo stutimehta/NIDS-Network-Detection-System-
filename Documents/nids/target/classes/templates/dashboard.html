@@ -1,0 +1,846 @@
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">Dashboard - NIDS</title>
+
+    <th:block layout:fragment="extra-head">
+        <style>
+            /* ========================================
+               DASHBOARD - PREMIUM LIGHT/DARK THEME
+            ======================================== */
+
+            .dashboard-page {
+                color: var(--text-main);
+            }
+
+            /* HEADER */
+            .dashboard-page .dashboard-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                gap: 12px;
+                margin-bottom: 28px;
+            }
+
+            .dashboard-page .dashboard-brand {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                min-width: 0;
+            }
+
+            .dashboard-page .dashboard-logo {
+                width: 48px;
+                height: 48px;
+                object-fit: contain;
+                flex-shrink: 0;
+            }
+
+            .dashboard-page .dashboard-heading h1 {
+                margin: 0;
+                font-size: 32px;
+                line-height: 1.15;
+                font-weight: 600;
+            }
+
+            .dashboard-page .dashboard-heading .dashboard-subtitle {
+                margin: 3px 0 0;
+                color: var(--text-muted);
+                font-size: 14px;
+            }
+
+            .dashboard-page .dashboard-last-scan {
+                margin: 7px 0 0;
+                color: var(--text-muted);
+                font-size: 12px;
+            }
+
+            /* BUTTONS ALIGNED TO THE RIGHT EDGE */
+            .dashboard-page .dashboard-actions {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-left: auto;
+                margin-right: 0;
+                padding-right: 0;
+                flex-shrink: 0;
+            }
+
+            .dashboard-page .dashboard-actions .btn {
+                white-space: nowrap;
+                font-weight: 500;
+                margin-right: 0 !important;
+            }
+
+            .dashboard-page h1,
+            .dashboard-page h5,
+            .dashboard-page strong,
+            .dashboard-page td,
+            .dashboard-page th,
+            .dashboard-page code {
+                color: var(--text-main);
+            }
+
+            .dashboard-page .text-muted {
+                color: var(--text-muted) !important;
+            }
+
+            /* CARDS */
+            .dashboard-page .card,
+            .dashboard-page .card-metric {
+                background: var(--bg-card);
+                color: var(--text-main);
+                border: 1px solid var(--border);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                border-radius: 10px;
+            }
+
+            .dashboard-page .card-header {
+                background: var(--bg-card);
+                color: var(--text-main);
+                border-bottom: 1px solid var(--border);
+                padding: 16px 18px;
+            }
+
+            .dashboard-page .card-body {
+                color: var(--text-main);
+            }
+
+            .dashboard-page .metric-value {
+                font-size: 27px;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+            /* TABLE */
+            .dashboard-page .table {
+                --bs-table-bg: transparent;
+                --bs-table-color: var(--text-main);
+                --bs-table-border-color: var(--border);
+                --bs-table-hover-bg: rgba(107, 138, 247, 0.07);
+                --bs-table-hover-color: var(--text-main);
+                margin-bottom: 0;
+            }
+
+            .dashboard-page .table thead th {
+                color: var(--text-muted);
+                font-size: 11px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: .45px;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .dashboard-page .table td {
+                vertical-align: middle;
+            }
+
+            /* ALERTS */
+            .dashboard-page .alert-item {
+                background: var(--bg-main);
+                color: var(--text-main);
+                border: 1px solid var(--border);
+                border-left: 4px solid var(--accent);
+                border-radius: 7px;
+                padding: 12px;
+            }
+
+            .dashboard-page .alert-item.alert-danger {
+                border-left-color: var(--danger);
+            }
+
+            .dashboard-page .alert-item.alert-warning {
+                border-left-color: var(--warning);
+            }
+
+            .dashboard-page .alert-item.alert-info {
+                border-left-color: var(--accent);
+            }
+
+            /* SCAN PROGRESS ANIMATION */
+            @keyframes nidsProgressMove {
+                0% {
+                    transform: translateX(-110%);
+                }
+
+                100% {
+                    transform: translateX(300%);
+                }
+            }
+
+            /* OTHER STYLES */
+            .dashboard-page .border-start {
+                border-color: var(--border) !important;
+            }
+
+            .dashboard-page .btn-outline-primary {
+                color: var(--accent);
+                border-color: var(--accent);
+            }
+
+            .dashboard-page .btn-outline-primary:hover {
+                background: var(--accent);
+                color: #fff;
+            }
+
+            .dashboard-page .text-primary {
+                color: var(--accent) !important;
+            }
+
+            .dashboard-page .text-danger {
+                color: var(--danger) !important;
+            }
+
+            .dashboard-page .text-warning {
+                color: var(--warning) !important;
+            }
+
+            .dashboard-page .text-success {
+                color: var(--success) !important;
+            }
+
+            .dashboard-page .text-info {
+                color: var(--accent) !important;
+            }
+
+            .dashboard-page .dashboard-actions button:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+            /* MOBILE RESPONSIVE */
+            @media (max-width: 768px) {
+                .dashboard-page .dashboard-header {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+
+                .dashboard-page .dashboard-actions {
+                    justify-content: flex-end;
+                    flex-wrap: wrap;
+                    width: 100%;
+                    margin-left: 0;
+                }
+
+                .dashboard-page .dashboard-actions .btn {
+                    margin: 0;
+                }
+
+                .dashboard-page .dashboard-heading h1 {
+                    font-size: 26px;
+                }
+
+                .dashboard-page .metric-value {
+                    font-size: 23px;
+                }
+            }
+        </style>
+    </th:block>
+</head>
+
+<body>
+
+<div layout:fragment="content" class="dashboard-page">
+
+    <!-- ========================================
+         DASHBOARD HEADER
+    ======================================== -->
+
+    <div class="dashboard-header">
+
+        <div class="dashboard-brand">
+
+            <img th:src="@{/logo.png}"
+                 alt="NIDS Logo"
+                 class="dashboard-logo">
+
+            <div class="dashboard-heading">
+
+                <h1>NIDS Dashboard</h1>
+
+                <p class="dashboard-subtitle">
+                    Network Intrusion Detection System
+                </p>
+
+                <p class="dashboard-last-scan">
+                    Last scan:
+                    <span th:text="${last_scan != null ? last_scan : 'No scans yet'}">
+                        No scans yet
+                    </span>
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-actions">
+
+            <button type="button"
+                    class="btn btn-primary"
+                    onclick="startQuickScan()"
+                    id="quickScanBtn">
+
+                <i class="fas fa-search"></i>
+                Quick Scan
+
+            </button>
+
+            <button type="button"
+                    class="btn btn-success"
+                    onclick="startDetailedScan()"
+                    id="fullScanBtn">
+
+                <i class="fas fa-shield-alt"></i>
+                Full Scan
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- ========================================
+         DASHBOARD STATISTICS
+    ======================================== -->
+
+    <div class="row mb-4">
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-primary"
+                         th:text="${stats['total_devices'] ?: 0}">
+                        0
+                    </div>
+                    <div>Devices</div>
+                    <small class="text-muted">Network devices found</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-danger"
+                         th:text="${stats['high_severity'] ?: 0}">
+                        0
+                    </div>
+                    <div>High Risk</div>
+                    <small class="text-muted">Critical vulnerabilities</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-warning"
+                         th:text="${stats['medium_severity'] ?: 0}">
+                        0
+                    </div>
+                    <div>Medium Risk</div>
+                    <small class="text-muted">Moderate vulnerabilities</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-success"
+                         th:text="${stats['low_severity'] ?: 0}">
+                        0
+                    </div>
+                    <div>Low Risk</div>
+                    <small class="text-muted">Minor vulnerabilities</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-info"
+                         th:text="${stats['total_vulnerabilities'] ?: 0}">
+                        0
+                    </div>
+                    <div>Total Vulns</div>
+                    <small class="text-muted">All vulnerabilities</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="card card-metric">
+                <div class="card-body">
+                    <div class="metric-value text-secondary"
+                         th:text="${stats['total_alerts'] ?: 0}">
+                        0
+                    </div>
+                    <div>Alerts</div>
+                    <small class="text-muted">Security alerts</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================
+         SCAN PROGRESS SECTION
+    ======================================== -->
+
+    <div class="row mb-4"
+         id="scanProgress"
+         style="display: none;">
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+
+                    <h5 class="mb-3">
+                        <i class="fas fa-shield-alt"></i>
+                        Scanning Network...
+                    </h5>
+
+                    <!-- Horizontal Animated Progress Bar -->
+
+                    <div style="
+                        width: 100%;
+                        height: 14px;
+                        background-color: #e5e7eb;
+                        border-radius: 20px;
+                        overflow: hidden;
+                        position: relative;
+                        display: block;
+                    ">
+
+                        <div style="
+                            width: 35%;
+                            height: 14px;
+                            background: linear-gradient(
+                                90deg,
+                                #2563eb,
+                                #06b6d4
+                            );
+                            border-radius: 20px;
+                            position: absolute;
+                            top: 0;
+                            left: 0;
+                            animation: nidsProgressMove 1.5s ease-in-out infinite;
+                        "></div>
+
+                    </div>
+
+                    <p class="mt-3 mb-0" id="scanStatus">
+                        Initializing scan...
+                    </p>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================
+         RECENT ALERTS AND VULNERABILITIES
+    ======================================== -->
+
+    <div class="row">
+
+        <!-- RECENT ALERTS -->
+        <div class="col-md-6">
+            <div class="card">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+
+                    <h5>
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Recent Alerts
+                    </h5>
+
+                    <a th:href="@{/alerts}"
+                       class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <th:block th:if="${alerts != null and not #lists.isEmpty(alerts)}">
+
+                        <div th:each="alert, iterStat : ${alerts}"
+                             th:if="${iterStat.index < 5}"
+                             class="alert alert-item mb-2"
+                             th:classappend="${alert.severity == 'HIGH'} ? ' alert-danger' : (${alert.severity == 'MEDIUM'} ? ' alert-warning' : ' alert-info')">
+
+                            <div class="d-flex justify-content-between">
+
+                                <strong th:text="${alert.alertType}">
+                                    Alert Type
+                                </strong>
+
+                                <small class="text-muted"
+                                       th:text="${alert.timestamp}">
+                                    Timestamp
+                                </small>
+
+                            </div>
+
+                            <div th:text="${alert.message}">
+                                Alert message
+                            </div>
+
+                        </div>
+
+                        <p class="text-center mb-0"
+                           th:if="${#lists.size(alerts) > 5}">
+
+                            <a th:href="@{/alerts}"
+                               th:text="'View ' + (${#lists.size(alerts) - 5}) + ' more alerts'">
+                                View more alerts
+                            </a>
+
+                        </p>
+
+                    </th:block>
+
+                    <div class="text-center text-muted"
+                         th:if="${alerts == null or #lists.isEmpty(alerts)}">
+
+                        <i class="fas fa-check-circle fa-3x mb-3"></i>
+
+                        <p>No security alerts</p>
+
+                        <small>Your network appears secure</small>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP VULNERABILITIES -->
+        <div class="col-md-6">
+            <div class="card">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+
+                    <h5>
+                        <i class="fas fa-bug"></i>
+                        Top Vulnerabilities
+                    </h5>
+
+                    <a th:href="@{/vulnerabilities}"
+                       class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <th:block th:if="${vulnerabilities != null and not #lists.isEmpty(vulnerabilities)}">
+
+                        <div th:each="vuln, iterStat : ${vulnerabilities}"
+                             th:if="${iterStat.index < 5}"
+                             class="mb-3 p-2 border-start border-3"
+                             th:classappend="${vuln.severity == 'HIGH'} ? ' border-danger' : (${vuln.severity == 'MEDIUM'} ? ' border-warning' : ' border-success')">
+
+                            <div class="d-flex justify-content-between align-items-start">
+
+                                <span class="badge"
+                                      th:classappend="${vuln.severity == 'HIGH'} ? ' bg-danger' : (${vuln.severity == 'MEDIUM'} ? ' bg-warning text-dark' : ' bg-success')"
+                                      th:text="${vuln.severity}">
+                                    HIGH
+                                </span>
+
+                                <small class="text-muted"
+                                       th:text="${vuln.ip}">
+                                    IP Address
+                                </small>
+
+                            </div>
+
+                            <strong class="d-block"
+                                    th:text="${vuln.type}">
+                                Vulnerability Type
+                            </strong>
+
+                            <small class="text-muted"
+                                   th:text="${#strings.abbreviate(vuln.description, 80)}">
+                                Vulnerability description
+                            </small>
+
+                        </div>
+
+                        <p class="text-center mb-0"
+                           th:if="${#lists.size(vulnerabilities) > 5}">
+
+                            <a th:href="@{/vulnerabilities}"
+                               th:text="'View ' + (${#lists.size(vulnerabilities) - 5}) + ' more vulnerabilities'">
+                                View more vulnerabilities
+                            </a>
+
+                        </p>
+
+                    </th:block>
+
+                    <div class="text-center text-muted"
+                         th:if="${vulnerabilities == null or #lists.isEmpty(vulnerabilities)}">
+
+                        <i class="fas fa-shield-alt fa-3x mb-3"></i>
+
+                        <p>No vulnerabilities detected</p>
+
+                        <small>Run a scan to check for security issues</small>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================
+         RECENT DEVICES
+    ======================================== -->
+
+    <div class="row mt-4">
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+
+                    <h5>
+                        <i class="fas fa-network-wired"></i>
+                        Recent Devices
+                    </h5>
+
+                    <a th:href="@{/devices}"
+                       class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div th:if="${devices != null and not #maps.isEmpty(devices)}">
+
+                        <div class="table-responsive">
+
+                            <table class="table table-hover">
+
+                                <thead>
+                                    <tr>
+                                        <th>IP Address</th>
+                                        <th>Hostname</th>
+                                        <th>Open Ports</th>
+                                        <th>Risk Level</th>
+                                        <th>Last Seen</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <tr th:each="deviceEntry, iterStat : ${devices}"
+                                        th:if="${iterStat.index < 10}">
+
+                                        <td>
+                                            <code th:text="${deviceEntry.key}">
+                                                IP Address
+                                            </code>
+                                        </td>
+
+                                        <td th:text="${deviceEntry.value.hostname != null ? deviceEntry.value.hostname : 'Unknown'}">
+                                            Unknown
+                                        </td>
+
+                                        <td>
+                                            <span class="badge bg-info"
+                                                  th:text="${deviceEntry.value.ports != null ? #lists.size(deviceEntry.value.ports) + ' ports' : '0 ports'}">
+                                                0 ports
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span class="badge bg-info">
+                                                Review
+                                            </span>
+                                        </td>
+
+                                        <td th:text="${last_scan != null ? last_scan : 'Unknown'}">
+                                            Unknown
+                                        </td>
+
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    </div>
+
+                    <div class="text-center text-muted"
+                         th:if="${devices == null or #maps.isEmpty(devices)}">
+
+                        <i class="fas fa-search fa-3x mb-3"></i>
+
+                        <p>No devices discovered yet</p>
+
+                        <small>
+                            Click Quick Scan to discover devices on your network
+                        </small>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ========================================
+     DASHBOARD JAVASCRIPT
+======================================== -->
+
+<th:block layout:fragment="scripts">
+<script>
+
+/* ========================================
+   SCAN FUNCTION
+======================================== */
+
+let dashboardScanRunning = false;
+
+async function runDashboardScan(detailed) {
+
+    if (dashboardScanRunning) {
+        return;
+    }
+
+    dashboardScanRunning = true;
+
+    const progress = document.getElementById('scanProgress');
+    const status = document.getElementById('scanStatus');
+
+    const quickButton = document.getElementById('quickScanBtn');
+    const fullButton = document.getElementById('fullScanBtn');
+
+    quickButton.disabled = true;
+    fullButton.disabled = true;
+
+    quickButton.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Scanning...';
+
+    if (progress) {
+        progress.style.display = 'block';
+    }
+
+    if (status) {
+        status.textContent = detailed
+            ? 'Performing full network scan... Please wait.'
+            : 'Performing quick network scan... Please wait.';
+    }
+
+    try {
+
+        const response = await fetch('/api/scan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                detailed: detailed,
+                vulnerabilities: detailed
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || 'Scan failed');
+        }
+
+        if (status) {
+            status.textContent =
+                'Scan completed successfully. Updating dashboard...';
+        }
+
+        quickButton.innerHTML =
+            '<i class="fas fa-search"></i> Quick Scan';
+
+        fullButton.innerHTML =
+            '<i class="fas fa-shield-alt"></i> Full Scan';
+
+        setTimeout(function () {
+            window.location.reload();
+        }, 1200);
+
+    } catch (error) {
+
+        dashboardScanRunning = false;
+
+        console.error('Dashboard scan error:', error);
+
+        if (status) {
+            status.textContent = 'Scan failed: ' + error.message;
+        }
+
+        quickButton.disabled = false;
+        fullButton.disabled = false;
+
+        quickButton.innerHTML =
+            '<i class="fas fa-search"></i> Quick Scan';
+
+        fullButton.innerHTML =
+            '<i class="fas fa-shield-alt"></i> Full Scan';
+
+        alert('Scan failed: ' + error.message);
+    }
+}
+
+/* QUICK SCAN */
+window.startQuickScan = function () {
+    runDashboardScan(false);
+};
+
+/* FULL SCAN */
+window.startDetailedScan = function () {
+    runDashboardScan(true);
+};
+
+/* ========================================
+   DASHBOARD AUTO REFRESH
+======================================== */
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    setInterval(function () {
+
+        if (!document.hidden && !dashboardScanRunning) {
+            window.location.reload();
+        }
+
+    }, 30000);
+
+});
+
+</script>
+</th:block>
+
+</body>
+</html>

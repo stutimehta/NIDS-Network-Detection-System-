@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">Security Vulnerabilities - NIDS</title>
+</head>
+
+<body>
+
+<div layout:fragment="content">
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>
+                <i class="fas fa-shield-alt"></i>
+                Security Vulnerabilities
+            </h1>
+            <p class="text-muted">
+                Detected security weaknesses grouped by severity.
+            </p>
+        </div>
+    </div>
+
+    <!-- Vulnerabilities grouped by severity -->
+    <div th:if="${vulnBySeverity != null and !#maps.isEmpty(vulnBySeverity)}">
+
+        <div th:each="entry : ${vulnBySeverity}"
+             th:with="severity=${entry.key}, vulns=${entry.value}">
+
+            <h3 class="mb-3"
+                th:classappend="${#strings.toLowerCase(severity)}"
+                th:text="${severity + ' Severity (' + #lists.size(vulns) + ')'}">
+                HIGH Severity (0)
+            </h3>
+
+            <div class="card mb-3"
+                 th:each="vuln : ${vulns}">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between align-items-start flex-wrap">
+
+                        <h6 class="mb-2">
+                            <span th:text="${vuln.type}">Vulnerability Type</span>
+                            -
+                            <code th:text="${vuln.ip}">192.168.1.1</code>
+                        </h6>
+
+                        <span class="badge"
+                              th:classappend="${severity == 'HIGH' ? ' bg-danger' : (severity == 'MEDIUM' ? ' bg-warning text-dark' : ' bg-success')}"
+                              th:text="${severity}">
+                            HIGH
+                        </span>
+
+                    </div>
+
+                    <p class="mb-2"
+                       th:text="${vuln.description}">
+                        Vulnerability description
+                    </p>
+
+                    <small class="text-muted">
+                        <strong>Recommendation:</strong>
+                        <span th:text="${vuln.recommendation}">
+                            Security recommendation
+                        </span>
+                    </small>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- No vulnerabilities -->
+    <div class="card"
+         th:if="${vulnBySeverity == null or #maps.isEmpty(vulnBySeverity)}">
+
+        <div class="card-body text-center py-5">
+
+            <i class="fas fa-shield-alt fa-4x text-success mb-3"></i>
+
+            <h4>No Vulnerabilities Found</h4>
+
+            <p class="text-muted">
+                No security vulnerabilities have been detected yet.
+                Run a network scan to check your devices.
+            </p>
+
+            <a th:href="@{/scan}" class="btn btn-primary">
+                <i class="fas fa-search"></i>
+                Start Network Scan
+            </a>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

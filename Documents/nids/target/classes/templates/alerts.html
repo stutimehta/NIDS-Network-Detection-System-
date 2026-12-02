@@ -1,0 +1,568 @@
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">Security Alerts - NIDS</title>
+
+    <th:block layout:fragment="extra-head">
+
+        <style>
+
+            /* =================================
+               PAGE HEADER
+            ================================= */
+
+            .alerts-page {
+                max-width: 1500px;
+                margin: 0 auto;
+            }
+
+            .alerts-header {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+                margin-bottom: 28px;
+            }
+
+            .alerts-header-icon {
+                width: 52px;
+                height: 52px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(107, 138, 247, 0.13);
+                color: var(--accent);
+                border-radius: 10px;
+                font-size: 22px;
+            }
+
+            .alerts-header h1 {
+                color: var(--text-main);
+                font-size: 27px;
+                font-weight: 700;
+                margin: 0 0 5px;
+            }
+
+            .alerts-header p {
+                color: var(--text-muted);
+                font-size: 13px;
+                margin: 0;
+            }
+
+
+            /* =================================
+               ALERT SUMMARY
+            ================================= */
+
+            .alert-summary {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 15px;
+                margin-bottom: 25px;
+            }
+
+            .alert-summary-card {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 18px;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                box-shadow: var(--shadow);
+            }
+
+            .alert-summary-icon {
+                width: 42px;
+                height: 42px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 9px;
+                font-size: 17px;
+                flex-shrink: 0;
+            }
+
+            .alert-summary-icon.high {
+                background: rgba(225, 107, 117, 0.13);
+                color: var(--danger);
+            }
+
+            .alert-summary-icon.medium {
+                background: rgba(230, 173, 89, 0.13);
+                color: var(--warning);
+            }
+
+            .alert-summary-icon.low {
+                background: rgba(98, 181, 138, 0.13);
+                color: var(--success);
+            }
+
+            .alert-summary-value {
+                color: var(--text-main);
+                font-size: 23px;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+            .alert-summary-label {
+                color: var(--text-muted);
+                font-size: 11px;
+                margin-top: 4px;
+            }
+
+
+            /* =================================
+               ALERT LIST
+            ================================= */
+
+            .alerts-section {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                overflow: hidden;
+            }
+
+            .alerts-section-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 17px 20px;
+                border-bottom: 1px solid var(--border);
+                gap: 12px;
+            }
+
+            .alerts-section-header h5 {
+                color: var(--text-main);
+                font-size: 15px;
+                font-weight: 600;
+                margin: 0;
+            }
+
+            .alerts-section-header h5 i {
+                color: var(--accent);
+                margin-right: 8px;
+            }
+
+            .alerts-count {
+                background: rgba(107, 138, 247, 0.13);
+                color: var(--accent);
+                border-radius: 20px;
+                padding: 5px 10px;
+                font-size: 11px;
+                font-weight: 600;
+            }
+
+            .alerts-list {
+                padding: 15px;
+            }
+
+            .security-alert {
+                background: var(--bg-main);
+                border: 1px solid var(--border);
+                border-left: 4px solid var(--accent);
+                border-radius: 8px;
+                padding: 17px;
+                margin-bottom: 12px;
+                color: var(--text-main);
+                transition: background 0.2s ease;
+            }
+
+            .security-alert:last-child {
+                margin-bottom: 0;
+            }
+
+            .security-alert:hover {
+                background: var(--bg-card-hover);
+            }
+
+            .security-alert.high {
+                border-left-color: var(--danger);
+            }
+
+            .security-alert.medium {
+                border-left-color: var(--warning);
+            }
+
+            .security-alert.low {
+                border-left-color: var(--success);
+            }
+
+            .alert-content {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 15px;
+            }
+
+            .alert-details {
+                min-width: 0;
+            }
+
+            .alert-title {
+                color: var(--text-main);
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 8px;
+                overflow-wrap: anywhere;
+            }
+
+            .alert-title i {
+                margin-right: 7px;
+            }
+
+            .alert-title.high i {
+                color: var(--danger);
+            }
+
+            .alert-title.medium i {
+                color: var(--warning);
+            }
+
+            .alert-title.low i {
+                color: var(--success);
+            }
+
+            .alert-message {
+                color: var(--text-main);
+                font-size: 12px;
+                line-height: 1.7;
+                margin-bottom: 10px;
+                overflow-wrap: anywhere;
+            }
+
+            .alert-timestamp {
+                color: var(--text-muted);
+                font-size: 11px;
+            }
+
+            .alert-timestamp i {
+                margin-right: 5px;
+            }
+
+
+            /* =================================
+               SEVERITY BADGES
+            ================================= */
+
+            .severity-badge {
+                display: inline-block;
+                flex-shrink: 0;
+                padding: 5px 11px;
+                border-radius: 20px;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+            }
+
+            .severity-badge.high {
+                background: rgba(225, 107, 117, 0.14);
+                color: var(--danger);
+            }
+
+            .severity-badge.medium {
+                background: rgba(230, 173, 89, 0.14);
+                color: var(--warning);
+            }
+
+            .severity-badge.low {
+                background: rgba(98, 181, 138, 0.14);
+                color: var(--success);
+            }
+
+
+            /* =================================
+               NO ALERTS
+            ================================= */
+
+            .no-alerts {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 65px 20px;
+                text-align: center;
+            }
+
+            .no-alerts-icon {
+                width: 75px;
+                height: 75px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(98, 181, 138, 0.12);
+                color: var(--success);
+                border-radius: 50%;
+                font-size: 32px;
+                margin: 0 auto 20px;
+            }
+
+            .no-alerts h4 {
+                color: var(--text-main);
+                font-size: 19px;
+                font-weight: 600;
+                margin-bottom: 10px;
+            }
+
+            .no-alerts p {
+                color: var(--text-muted);
+                font-size: 12px;
+                line-height: 1.8;
+                max-width: 480px;
+                margin: 0 auto 22px;
+            }
+
+
+            /* =================================
+               RESPONSIVE
+            ================================= */
+
+            @media (max-width: 768px) {
+
+                .alert-summary {
+                    grid-template-columns: 1fr;
+                }
+
+                .alerts-header h1 {
+                    font-size: 23px;
+                }
+
+                .alert-content {
+                    flex-direction: column;
+                }
+
+            }
+
+        </style>
+
+    </th:block>
+</head>
+
+<body>
+
+<div layout:fragment="content">
+
+    <div class="alerts-page">
+
+
+        <!-- =================================
+             PAGE HEADER
+        ================================== -->
+
+        <div class="alerts-header">
+
+            <div class="alerts-header-icon">
+                <i class="fas fa-bell"></i>
+            </div>
+
+            <div>
+
+                <h1>Security Alerts</h1>
+
+                <p>
+                    Monitor detected network security events and warnings.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================
+             ALERT SUMMARY
+        ================================== -->
+
+        <div class="alert-summary"
+             th:if="${alerts != null and !#lists.isEmpty(alerts)}">
+
+            <div class="alert-summary-card">
+
+                <div class="alert-summary-icon high">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+
+                <div>
+
+                    <div class="alert-summary-value"
+                         th:text="${#lists.size(alerts.?[severity == 'HIGH'])}">
+                        0
+                    </div>
+
+                    <div class="alert-summary-label">
+                        High Severity
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="alert-summary-card">
+
+                <div class="alert-summary-icon medium">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+
+                <div>
+
+                    <div class="alert-summary-value"
+                         th:text="${#lists.size(alerts.?[severity == 'MEDIUM'])}">
+                        0
+                    </div>
+
+                    <div class="alert-summary-label">
+                        Medium Severity
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="alert-summary-card">
+
+                <div class="alert-summary-icon low">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+
+                <div>
+
+                    <div class="alert-summary-value"
+                         th:text="${#lists.size(alerts.?[severity == 'LOW'])}">
+                        0
+                    </div>
+
+                    <div class="alert-summary-label">
+                        Low Severity
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================
+             ALERTS LIST
+        ================================== -->
+
+        <div class="alerts-section"
+             th:if="${alerts != null and !#lists.isEmpty(alerts)}">
+
+
+            <div class="alerts-section-header">
+
+                <h5>
+                    <i class="fas fa-list"></i>
+                    Detected Security Events
+                </h5>
+
+                <span class="alerts-count"
+                      th:text="${#lists.size(alerts)} + ' Total Alerts'">
+                    0 Total Alerts
+                </span>
+
+            </div>
+
+
+            <div class="alerts-list">
+
+                <div th:each="alert : ${alerts}"
+                     class="security-alert"
+                     th:classappend="${alert.severity == 'HIGH' ? ' high' : (alert.severity == 'MEDIUM' ? ' medium' : ' low')}">
+
+                    <div class="alert-content">
+
+
+                        <div class="alert-details">
+
+
+                            <div class="alert-title"
+                                 th:classappend="${alert.severity == 'HIGH' ? ' high' : (alert.severity == 'MEDIUM' ? ' medium' : ' low')}">
+
+                                <i class="fas fa-exclamation-triangle"></i>
+
+                                <span th:text="${alert.alertType}">
+                                    Alert Type
+                                </span>
+
+                            </div>
+
+
+                            <div class="alert-message"
+                                 th:text="${alert.message}">
+                                Alert message
+                            </div>
+
+
+                            <div class="alert-timestamp">
+
+                                <i class="far fa-clock"></i>
+
+                                <span th:text="${alert.timestamp}">
+                                    Alert timestamp
+                                </span>
+
+                            </div>
+
+
+                        </div>
+
+
+                        <span class="severity-badge"
+                              th:classappend="${alert.severity == 'HIGH' ? ' high' : (alert.severity == 'MEDIUM' ? ' medium' : ' low')}"
+                              th:text="${alert.severity}">
+                            HIGH
+                        </span>
+
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================
+             NO ALERTS
+        ================================== -->
+
+        <div class="no-alerts"
+             th:if="${alerts == null or #lists.isEmpty(alerts)}">
+
+            <div class="no-alerts-icon">
+                <i class="fas fa-check"></i>
+            </div>
+
+            <h4>No Security Alerts</h4>
+
+            <p>
+                No security alerts have been generated yet.
+                Your network has no recorded alerts to display.
+                Run a network scan or start monitoring to check for
+                suspicious network activity.
+            </p>
+
+            <a th:href="@{/scan}" class="btn btn-primary">
+
+                <i class="fas fa-search me-1"></i>
+
+                Run Network Scan
+
+            </a>
+
+        </div>
+
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{base}">
+
+<head>
+    <title layout:fragment="title">Network Scan - NIDS</title>
+</head>
+
+<body>
+
+<div layout:fragment="content">
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center mb-2">
+
+                <i class="fas fa-search fa-2x text-primary me-3"></i>
+
+                <div>
+                    <h1 class="mb-0">Manual Network Scan</h1>
+
+                    <p class="text-muted mb-0">
+                        Discover active devices and security vulnerabilities
+                        on your local network
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Scan Configuration -->
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-sliders-h me-2"></i>
+                        Scan Configuration
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <form id="scanForm">
+
+                        <!-- Network Range -->
+                        <div class="mb-3">
+
+                            <label class="form-label font-weight-bold">
+                                Network Range (CIDR):
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   name="network_range"
+                                   id="networkRange"
+                                   placeholder="e.g. 192.168.1.0/24 (leave blank for auto-detect)"
+                                   maxlength="18">
+
+                            <small class="form-text text-muted">
+                                Leave blank to automatically detect your local subnet.
+                            </small>
+
+                        </div>
+
+
+                        <!-- Detailed Scan -->
+                        <div class="form-check mb-4">
+
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="detailed"
+                                   id="detailedCheck">
+
+                            <label class="form-check-label"
+                                   for="detailedCheck">
+
+                                Detailed Port Scan & Vulnerability Assessment
+
+                            </label>
+
+                            <small class="form-text text-muted d-block">
+                                May take 1-3 minutes depending on network size.
+                            </small>
+
+                        </div>
+
+
+                        <!-- Buttons -->
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="scanSubmitBtn">
+
+                            <i class="fas fa-play me-1"></i>
+                            Start Scan
+
+                        </button>
+
+                        <a th:href="@{/}"
+                           class="btn btn-outline-secondary ms-2">
+
+                            Back to Dashboard
+
+                        </a>
+
+                    </form>
+
+
+                    <!-- Scan Result -->
+                    <div id="scanResult"
+                         class="mt-4"
+                         style="display: none;">
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Scan JavaScript -->
+<th:block layout:fragment="scripts">
+
+<script>
+
+document.getElementById('scanForm').addEventListener('submit', function(e) {
+
+    e.preventDefault();
+
+    const btn = document.getElementById('scanSubmitBtn');
+
+    const resultDiv = document.getElementById('scanResult');
+
+    const networkRange =
+        document.getElementById('networkRange').value.trim();
+
+    const detailed =
+        document.getElementById('detailedCheck').checked;
+
+
+    // Validate network range if supplied
+    if (networkRange && !isValidCIDR(networkRange)) {
+
+        resultDiv.style.display = 'block';
+
+        resultDiv.innerHTML = `
+            <div class="alert alert-warning">
+                <h5>
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Invalid Network Range
+                </h5>
+                <p class="mb-0">
+                    Enter a valid IPv4 CIDR range, such as 192.168.1.0/24.
+                </p>
+            </div>
+        `;
+
+        return;
+    }
+
+
+    // Disable button during scan
+    btn.disabled = true;
+
+    btn.innerHTML = `
+        <i class="fas fa-spinner fa-spin me-1"></i>
+        Scanning in progress...
+    `;
+
+
+    resultDiv.style.display = 'block';
+
+    resultDiv.innerHTML = `
+        <div class="alert alert-info">
+
+            <h5>
+                <i class="fas fa-spinner fa-spin me-2"></i>
+                Scanning network...
+            </h5>
+
+            <p class="mb-0">
+                Scanning active hosts and identifying services.
+                Please wait, this may take 1-2 minutes.
+            </p>
+
+        </div>
+    `;
+
+
+    // Send request to Java Spring Boot API
+    fetch('/api/scan', {
+
+        method: 'POST',
+
+        headers: {
+            'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify({
+
+            network_range: networkRange || null,
+
+            detailed: detailed,
+
+            vulnerabilities: true
+
+        })
+
+    })
+
+
+    .then(async response => {
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Server error: ' + response.status);
+        }
+
+        return data;
+
+    })
+
+
+    .then(data => {
+
+        btn.disabled = false;
+
+        btn.innerHTML = `
+            <i class="fas fa-play me-1"></i>
+            Start Scan
+        `;
+
+
+        if (data.success) {
+
+            resultDiv.innerHTML = `
+
+                <div class="alert alert-success">
+
+                    <h5>
+                        <i class="fas fa-check-circle me-2"></i>
+                        Scan Completed Successfully!
+                    </h5>
+
+                    <p class="mb-2">
+                        ${escapeHTML(data.message || 'Network scan completed.')}
+                    </p>
+
+                    <a href="/"
+                       class="btn btn-success btn-sm me-2">
+
+                        <i class="fas fa-tachometer-alt me-1"></i>
+                        Go to Dashboard
+
+                    </a>
+
+                    <a href="/devices"
+                       class="btn btn-outline-primary btn-sm">
+
+                        <i class="fas fa-laptop me-1"></i>
+                        View Devices
+
+                    </a>
+
+                </div>
+
+            `;
+
+        } else {
+
+            resultDiv.innerHTML = `
+
+                <div class="alert alert-danger">
+
+                    <h5>
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Scan Failed
+                    </h5>
+
+                    <p class="mb-0">
+                        ${escapeHTML(data.message || 'An unknown error occurred during scanning.')}
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+    })
+
+
+    .catch(error => {
+
+        btn.disabled = false;
+
+        btn.innerHTML = `
+            <i class="fas fa-play me-1"></i>
+            Start Scan
+        `;
+
+
+        resultDiv.innerHTML = `
+
+            <div class="alert alert-danger">
+
+                <h5>
+                    <i class="fas fa-times-circle me-2"></i>
+                    Connection Error
+                </h5>
+
+                <p class="mb-0">
+                    ${escapeHTML(error.message)}
+                </p>
+
+            </div>
+
+        `;
+
+    });
+
+});
+
+
+// IPv4 CIDR validation
+function isValidCIDR(value) {
+
+    const parts = value.split('/');
+
+    if (parts.length !== 2) {
+        return false;
+    }
+
+    const ip = parts[0];
+
+    const prefix = Number(parts[1]);
+
+    if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
+        return false;
+    }
+
+    const octets = ip.split('.');
+
+    if (octets.length !== 4) {
+        return false;
+    }
+
+    return octets.every(octet =>
+        /^\d{1,3}$/.test(octet) &&
+        Number(octet) >= 0 &&
+        Number(octet) <= 255
+    );
+
+}
+
+
+// Safely display API response text
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, char => ({
+
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+
+    })[char]);
+
+}
+
+</script>
+
+</th:block>
+
+</body>
+</html>
